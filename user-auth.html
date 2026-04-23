@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Login | Meetster</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 100px 20px;
+        }
+        .auth-card {
+            background: #111;
+            border: 1px solid var(--purple-main);
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 10px 40px rgba(160, 132, 255, 0.1);
+        }
+        .auth-header { text-align: center; margin-bottom: 30px; }
+        .auth-header i { font-size: 3rem; color: var(--purple-main); margin-bottom: 12px;}
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; font-size: 0.9rem; color: var(--text-off);}
+        .form-control {
+            width: 100%;
+            background: #000;
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 14px;
+            border-radius: 8px;
+            font-family: inherit;
+        }
+        .form-control:focus { outline: none; border-color: var(--purple-main); }
+        .auth-btn { width: 100%; padding: 16px; font-size: 1.1rem; }
+        .switch-auth { text-align: center; margin-top: 20px; font-size: 0.9rem; color: var(--text-off); cursor: pointer; }
+        .switch-auth span { color: var(--purple-main); font-weight: 600; }
+        
+        #signup-form { display: none; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container nav-container">
+            <a href="index.html" class="nav-logo" style="color: white; font-size: 1.2rem;"><i class="ph-bold ph-arrow-left"></i> Back to main</a>
+        </div>
+    </nav>
+
+    <div class="auth-container">
+        <div class="auth-card">
+            <!-- LOGIN FORM -->
+            <div id="login-form">
+                <div class="auth-header">
+                    <i class="ph-fill ph-user-circle"></i>
+                    <h2>Welcome Back</h2>
+                    <p style="color: var(--text-off); margin-top: 5px;">Time to get off your screen.</p>
+                </div>
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="login-email" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="login-password" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary auth-btn">Log In</button>
+                </form>
+                <div class="switch-auth" onclick="toggleForm()">New here? <span>Create Account</span></div>
+            </div>
+
+            <!-- SIGNUP FORM -->
+            <div id="signup-form">
+                <div class="auth-header">
+                    <i class="ph-fill ph-user-plus"></i>
+                    <h2>Join Meetster</h2>
+                    <p style="color: var(--text-off); margin-top: 5px;">Curated communities IRL.</p>
+                </div>
+                <form onsubmit="handleSignup(event)">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="signup-name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="signup-email" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="signup-password" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>City</label>
+                        <select id="signup-city" class="form-control" required>
+                            <option value="Bangalore">Bangalore</option>
+                            <option value="Pune">Pune</option>
+                            <option value="Delhi">Delhi NCR</option>
+                            <option value="Hyderabad">Hyderabad</option>
+                            <option value="Jaipur">Jaipur</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Travel / Hangout Preference</label>
+                        <input type="text" id="signup-travel" class="form-control" placeholder="e.g. Can travel 10km, prefers weekends">
+                    </div>
+                    <div class="form-group">
+                        <label>Interests</label>
+                        <input type="text" id="signup-interests" class="form-control" placeholder="e.g. Reading, Hiking, Tech">
+                    </div>
+                    <button type="submit" class="btn btn-primary auth-btn">Sign Up</button>
+                </form>
+                <div class="switch-auth" onclick="toggleForm()">Already registered? <span>Log In</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleForm() {
+            const login = document.getElementById('login-form');
+            const signup = document.getElementById('signup-form');
+            if (login.style.display === 'none') {
+                login.style.display = 'block';
+                signup.style.display = 'none';
+            } else {
+                login.style.display = 'none';
+                signup.style.display = 'block';
+            }
+        }
+
+        async function handleSignup(e) {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('signup-name').value,
+                email: document.getElementById('signup-email').value,
+                password: document.getElementById('signup-password').value,
+                city: document.getElementById('signup-city').value,
+                travel_info: document.getElementById('signup-travel').value,
+                interests: document.getElementById('signup-interests').value
+            };
+
+            const response = await fetch('/api/auth/user/signup', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+            if (response.ok) {
+                alert("Registered successfully! Please log in.");
+                toggleForm();
+            } else {
+                alert("Error: " + result.error);
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const data = {
+                email: document.getElementById('login-email').value,
+                password: document.getElementById('login-password').value
+            };
+            const response = await fetch('/api/auth/user/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+            if (response.ok) {
+                alert("Logged in! Name: " + result.user.name);
+                window.location.href = 'index.html'; // Redirect to chapters
+            } else {
+                alert("Error: " + result.error);
+            }
+        }
+    </script>
+</body>
+</html>

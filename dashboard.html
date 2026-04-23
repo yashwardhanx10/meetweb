@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Host Dashboard | Meetster</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .dashboard-container {
+            padding: 120px 5%;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            border-bottom: 1px solid var(--border-light);
+            padding-bottom: 20px;
+        }
+        .dashboard-header h1 { color: #5CFF8D; }
+        .table-wrapper {
+            background: #111;
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 16px 24px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        th {
+            background: #000;
+            color: var(--text-off);
+            font-weight: 500;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+        }
+        td { color: var(--text-primary); font-size: 0.95rem; }
+        .empty-state {
+            padding: 60px;
+            text-align: center;
+            color: var(--text-off);
+        }
+        .btn-sm { padding: 8px 16px; font-size: 0.9rem; background: rgba(255,255,255,0.1); border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container nav-container">
+            <a href="index.html" class="nav-logo" style="color: white; font-size: 1.2rem;"><i class="ph-bold ph-arrow-left"></i> Logout</a>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <div class="dashboard-header">
+            <div>
+                <h1 id="host-title">Host Dashboard</h1>
+                <p style="color: var(--text-off); margin-top: 5px;">Managing users in <span id="host-city" style="color: white; font-weight: bold;">your city</span>.</p>
+            </div>
+            <button class="btn btn-primary" onclick="loadUsers()">Refresh Data</button>
+        </div>
+
+        <!-- Add Event Section -->
+        <div style="background: var(--card-bg); border: 1px solid var(--border-light); border-radius: var(--border-radius-md); padding: 30px; margin-bottom: 40px;">
+            <h2 style="margin-bottom: 20px; font-size: 1.5rem;">Create New Event</h2>
+            <form id="create-event-form" onsubmit="createEvent(event)" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <label style="display: block; margin-bottom: 8px; color: var(--text-off); font-size: 0.9rem;">Event Title</label>
+                    <input type="text" id="event-title" required style="width: 100%; padding: 12px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: white;">
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 8px; color: var(--text-off); font-size: 0.9rem;">Location</label>
+                    <input type="text" id="event-location" required style="width: 100%; padding: 12px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: white;">
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 8px; color: var(--text-off); font-size: 0.9rem;">Date</label>
+                    <input type="text" id="event-date" placeholder="e.g. THIS SATURDAY" required style="width: 100%; padding: 12px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: white;">
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 8px; color: var(--text-off); font-size: 0.9rem;">Time</label>
+                    <input type="text" id="event-time" placeholder="e.g. 6:00 AM" required style="width: 100%; padding: 12px; border-radius: 8px; background: #000; border: 1px solid rgba(255,255,255,0.2); color: white;">
+                </div>
+                <div style="grid-column: 1 / -1;">
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Publish Event</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>City</th>
+                        <th>Travel / Limitations</th>
+                        <th>Interests</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="user-table-body">
+                    <!-- Data fills here -->
+                </tbody>
+            </table>
+            <div id="empty-state" class="empty-state" style="display: none;">
+                <i class="ph-fill ph-users-slash" style="font-size: 3rem; margin-bottom: 15px; display: block;"></i>
+                No users found in this city yet.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const cName = localStorage.getItem('community_name');
+            const cCity = localStorage.getItem('community_city');
+            
+            if (!cName) {
+                alert("Unauthorized. Please log in.");
+                window.location.href = 'community-auth.html';
+                return;
+            }
+
+            document.getElementById('host-title').innerText = cName + ' Dashboard';
+            document.getElementById('host-city').innerText = cCity;
+            
+            loadUsers();
+        });
+
+        async function loadUsers() {
+            const city = localStorage.getItem('community_city');
+            const response = await fetch(`/api/community/members?city=${city}`);
+            const data = await response.json();
+            
+            const tbody = document.getElementById('user-table-body');
+            const empty = document.getElementById('empty-state');
+            tbody.innerHTML = '';
+
+            if (data.members.length === 0) {
+                empty.style.display = 'block';
+            } else {
+                empty.style.display = 'none';
+                data.members.forEach(user => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>#${user.id}</td>
+                        <td style="font-weight: 600;">${user.name}</td>
+                        <td>${user.city}</td>
+                        <td><span style="background: rgba(255,255,255,0.1); padding: 4px 8px; border-radius: 4px; font-size: 0.8rem;">${user.travel_info || 'N/A'}</span></td>
+                        <td>${user.interests || 'Any'}</td>
+                        <td><button class="btn btn-sm">Invite</button></td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+        }
+
+        async function createEvent(e) {
+            e.preventDefault();
+            const data = {
+                community_name: localStorage.getItem('community_name'),
+                city: localStorage.getItem('community_city'),
+                title: document.getElementById('event-title').value,
+                location: document.getElementById('event-location').value,
+                date: document.getElementById('event-date').value,
+                time: document.getElementById('event-time').value
+            };
+
+            const response = await fetch('/api/events', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+            if (response.ok) {
+                alert("Event Published Successfully!");
+                document.getElementById('create-event-form').reset();
+            } else {
+                alert("Error: " + result.error);
+            }
+        }
+    </script>
+</body>
+</html>
